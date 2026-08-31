@@ -20,7 +20,7 @@ export const actions: Actions = {
 
 		if (!empid) return fail(400, { message: 'Эхлээд хүлээн авагчаа сонгоно уу.' });
 		if (body.length < 1 || body.length > 2000) {
-			return fail(400, { message: 'Мессеж 1-ээс 2000 тэмдэгтийн хооронд байх ёстой.', body });
+			return fail(400, { message: 'Талархлын мессеж 1-ээс 2000 тэмдэгтийн хооронд байх ёстой.', body });
 		}
 
 		let employee;
@@ -38,7 +38,7 @@ export const actions: Actions = {
 			body
 		});
 
-		if (error) return fail(500, { message: 'Мессежийг илгээж чадсангүй. Дахин оролдоно уу.', body });
+		if (error) return fail(500, { message: 'Талархлын мессежийг илгээж чадсангүй. Дахин оролдоно уу.', body });
 
 		return { success: true };
 	}

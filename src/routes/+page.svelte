@@ -20,11 +20,14 @@
 	let messageBody = $state('');
 	let senderName = $state('');
 	let toast = $state('');
+	let showHint = $state(false);
 
 	let letterCardEl: HTMLElement;
 	let envelopeEl: HTMLElement;
 	let flapEl: HTMLElement;
 	let sealEl: HTMLElement;
+	let searchInputEl: HTMLInputElement;
+	let hintTimer: ReturnType<typeof setTimeout>;
 
 	let debounceTimer: ReturnType<typeof setTimeout>;
 	let toastTimer: ReturnType<typeof setTimeout>;
@@ -67,15 +70,24 @@
 		senderName = '';
 	}
 
+	// Clicking the blank letter before anyone is chosen points people back
+	// at the search box instead of silently doing nothing.
+	function nudgeToSearch() {
+		showHint = true;
+		clearTimeout(hintTimer);
+		hintTimer = setTimeout(() => (showHint = false), 2200);
+		searchInputEl?.focus();
+	}
+
 	function showToast(message: string) {
 		clearTimeout(toastTimer);
 		toast = message;
 		toastTimer = setTimeout(() => (toast = ''), 4000);
 	}
 
-	// Folds the letter into the envelope, seals it, then sends it flying off
-	// the page — replaces a plain "sent" toast with something that reads as
-	// an actual piece of mail being dispatched.
+	// Folds the letter into the envelope, seals it, then sends it wobbling
+	// off the page — replaces a plain "sent" toast with something that
+	// reads as an actual piece of mail being dispatched.
 	function playSendAnimation(): Promise<void> {
 		return new Promise((resolve) => {
 			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,15 +138,25 @@
 </script>
 
 <svelte:head>
-	<title>Нэрээ нуун мессеж илгээх</title>
+	<title>Талархлын мессеж илгээгээрэй</title>
 </svelte:head>
 
 <main>
 	<div class="page">
-		<header>
-			<p class="eyebrow">Intermed IUHW</p>
-			<h1>Нэрээ нуун мессеж илгээх</h1>
-			<p class="subtitle">Нэр, алба хэлтэс, албан тушаалаар хайна уу.</p>
+		<header class="header-row">
+			<div>
+				<p class="eyebrow">Intermed IUHW</p>
+				<h1>Талархлын мессеж илгээгээрэй</h1>
+				<p class="subtitle">Нэр, алба хэлтэс, албан тушаалаар хайна уу.</p>
+			</div>
+			<svg class="sprig" viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M20 36V14" stroke="var(--leaf-dark)" stroke-width="2" fill="none" stroke-linecap="round" />
+				<path d="M20 21c-6-2-9-8-6-14 6 1 10 6 6 14Z" fill="var(--leaf)" />
+				<path d="M20 27c6-1 10-6 7-12-6 0-10 5-7 12Z" fill="var(--leaf-dark)" />
+				<circle cx="20" cy="9" r="3.4" fill="var(--blossom)" />
+				<circle cx="13.5" cy="7.5" r="2.5" fill="var(--peach)" />
+				<circle cx="26.5" cy="8" r="2.5" fill="var(--sun)" />
+			</svg>
 		</header>
 
 		{#if toast}
@@ -148,6 +170,7 @@
 				placeholder="Нэр, алба хэлтэс, албан тушаалаар хайх…"
 				bind:value={query}
 				autocomplete="off"
+				bind:this={searchInputEl}
 			/>
 
 			{#if showDropdown}
@@ -178,6 +201,14 @@
 					<button type="button" class="close" aria-label="Цуцлах" onclick={cancelSelection}>
 						&times;
 					</button>
+				{:else}
+					<div class="stamp" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+							<path d="M12 3c-3 3-3 6 0 9 3-3 3-6 0-9Z" />
+							<circle cx="7.2" cy="15" r="2.1" />
+							<circle cx="16.8" cy="15" r="2.1" />
+						</svg>
+					</div>
 				{/if}
 
 				<p class="letter-meta">
@@ -196,7 +227,7 @@
 							await playSendAnimation();
 							sending = false;
 							if (recipient) {
-								showToast(`Таны мессежийг ${shortName(recipient)}-д нэрээ нуун илгээлээ.`);
+								showToast(`Таны талархлын мессежийг ${shortName(recipient)}-д илгээлээ.`);
 							}
 							selected = null;
 							messageBody = '';
@@ -213,13 +244,15 @@
 
 				<textarea
 					name="body"
-					placeholder={selected ? 'Мессежээ бичнэ үү…' : 'Дээрээс хэн нэгнийг сонгоод бичнэ үү'}
+					placeholder={selected ? 'Талархлын үгээ бичнэ үү…' : 'Дээрээс хэн нэгнийг сонгоод бичнэ үү'}
 					maxlength="2000"
 					rows="8"
 					bind:value={messageBody}
 					disabled={!selected}
 					required
 				></textarea>
+
+				<div class="fold-line" aria-hidden="true"></div>
 
 				<div class="signoff-row">
 					<span class="dash">—</span>
@@ -240,11 +273,27 @@
 
 				<div class="send-row">
 					<button type="submit" disabled={!selected || sending || messageBody.trim().length === 0}>
-						{sending ? 'Илгээж байна…' : 'Илгээх'}
+						{sending ? 'Илгээж байна…' : 'Талархлаа илгээгээрэй'}
 					</button>
 				</div>
 			</form>
 		</section>
+
+		{#if !selected}
+			<button
+				type="button"
+				class="letter-nudge"
+				aria-label="Эхлээд хайлтаас хүн сонгоно уу"
+				onclick={nudgeToSearch}
+			></button>
+		{/if}
+
+		{#if showHint && !selected}
+			<div class="hint-bubble" role="status">
+				<span class="hint-arrow" aria-hidden="true">↑</span>
+				Эхлээд хайлтаас хүн сонгоно уу
+			</div>
+		{/if}
 
 		<div class="envelope" bind:this={envelopeEl} aria-hidden="true">
 			<div class="envelope-body"></div>
@@ -261,14 +310,20 @@
 		--primary-dark: #007577;
 		--primary-light: #e0f5f5;
 
+		--blossom: #f2a6c3;
+		--peach: #f6c58c;
+		--sun: #f0d268;
+		--leaf: #8cc99a;
+		--leaf-dark: #5a9e6f;
+
 		--ink: #0f172a;
 		--ink-soft: #64748b;
 		--ink-muted: #94a3b8;
 
 		--panel: #ffffff;
-		--surface: #f1f5f9;
-		--edge: #e2e8f0;
-		--edge-soft: #f8fafc;
+		--surface: #faf4ea;
+		--edge: #e9dfca;
+		--edge-soft: #f7f1e2;
 
 		--paper: #fffdf7;
 		--paper-edge: #ece6d6;
@@ -282,7 +337,12 @@
 	:global(body) {
 		margin: 0;
 		min-height: 100vh;
-		background: var(--surface);
+		background:
+			radial-gradient(760px 420px at 6% -10%, rgba(242, 166, 195, 0.32), transparent 60%),
+			radial-gradient(680px 420px at 102% 6%, rgba(140, 201, 154, 0.26), transparent 55%),
+			radial-gradient(900px 600px at 50% 118%, rgba(240, 210, 104, 0.18), transparent 60%),
+			var(--surface);
+		background-attachment: fixed;
 		color: var(--ink);
 		font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 		line-height: 1.4;
@@ -304,6 +364,20 @@
 
 	header {
 		margin-bottom: 0.25rem;
+	}
+
+	.header-row {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.sprig {
+		width: 2.75rem;
+		height: 2.75rem;
+		flex-shrink: 0;
+		margin-top: 0.1rem;
 	}
 
 	.eyebrow {
@@ -452,6 +526,7 @@
 
 	.results button:hover {
 		background: var(--edge-soft);
+		border-left-color: var(--leaf);
 	}
 
 	.name {
@@ -471,13 +546,97 @@
 
 	.letter {
 		position: relative;
-		background: var(--paper);
-		border-color: var(--paper-edge);
-		border-top: 3px solid var(--primary);
+		background-color: var(--paper);
+		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.035 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+		border: 1px solid var(--paper-edge);
 		border-radius: 0.4rem;
 		box-shadow: var(--shadow-md);
-		padding: 1.75rem 1.75rem 1.5rem;
+		padding: 1.9rem 1.75rem 1.5rem;
 		transition: opacity 180ms ease, box-shadow 180ms ease;
+		overflow: hidden;
+	}
+
+	.letter::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 4px;
+		background: linear-gradient(90deg, var(--blossom), var(--peach), var(--sun), var(--leaf), var(--primary));
+	}
+
+	.stamp {
+		position: absolute;
+		top: 0.9rem;
+		right: 1.1rem;
+		width: 2.1rem;
+		height: 2.4rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1.5px dashed rgba(255, 255, 255, 0.65);
+		border-radius: 0.2rem;
+		background: linear-gradient(155deg, var(--blossom), var(--sun));
+		color: #fff;
+		transform: rotate(5deg);
+		box-shadow: var(--shadow-sm);
+	}
+
+	.letter-nudge {
+		position: absolute;
+		inset: 0;
+		border: none;
+		background: transparent;
+		padding: 0;
+		cursor: pointer;
+	}
+
+	.hint-bubble {
+		position: absolute;
+		top: -2.6rem;
+		left: 1.5rem;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.5rem 0.85rem;
+		background: var(--panel);
+		border: 1px solid var(--paper-edge);
+		border-radius: 999px;
+		box-shadow: var(--shadow-md);
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--ink);
+		white-space: nowrap;
+		z-index: 6;
+		animation: hint-in 220ms ease-out;
+	}
+
+	.hint-arrow {
+		color: var(--leaf-dark);
+		font-weight: 800;
+		animation: hint-bounce 900ms ease-in-out infinite;
+	}
+
+	@keyframes hint-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px) scale(0.95);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+	}
+
+	@keyframes hint-bounce {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-3px);
+		}
 	}
 
 	.envelope {
@@ -492,12 +651,22 @@
 	.envelope-body {
 		position: absolute;
 		inset: 0;
-		background: var(--paper);
+		background-color: var(--paper);
+		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n2'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.035 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n2)'/></svg>");
 		border: 1px solid var(--paper-edge);
-		border-top: 3px solid var(--primary);
 		border-radius: 0.4rem;
 		box-shadow: var(--shadow-md);
 		overflow: hidden;
+	}
+
+	.envelope-body::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 4px;
+		background: linear-gradient(90deg, var(--blossom), var(--peach), var(--sun), var(--leaf), var(--primary));
 	}
 
 	.envelope-flap {
@@ -506,7 +675,7 @@
 		left: 0;
 		right: 0;
 		height: 58%;
-		background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+		background: linear-gradient(135deg, var(--blossom), var(--sun), var(--leaf-dark));
 		clip-path: polygon(0 0, 100% 0, 50% 100%);
 		transform-origin: 50% 0%;
 		border-top-left-radius: 0.35rem;
@@ -521,7 +690,7 @@
 		height: 2rem;
 		border-radius: 999px;
 		background: var(--panel);
-		color: var(--primary-dark);
+		color: var(--leaf-dark);
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -532,7 +701,7 @@
 	}
 
 	.letter.inactive {
-		opacity: 0.5;
+		opacity: 0.6;
 		box-shadow: var(--shadow-sm);
 	}
 
@@ -552,6 +721,7 @@
 		font-size: 1.2rem;
 		line-height: 1;
 		cursor: pointer;
+		z-index: 6;
 		transition: background 120ms ease, color 120ms ease;
 	}
 
@@ -597,11 +767,16 @@
 		background: transparent;
 	}
 
+	.fold-line {
+		border-top: 1px dashed var(--paper-edge);
+		margin: 0.1rem 0 0;
+	}
+
 	.signoff-row {
 		display: flex;
 		align-items: baseline;
 		gap: 0.4rem;
-		margin: -0.3rem 0 0;
+		margin: 0.5rem 0 0;
 	}
 
 	.dash {
