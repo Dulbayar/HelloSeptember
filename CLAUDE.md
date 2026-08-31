@@ -20,7 +20,7 @@ There is no test runner or linter configured yet — don't assume `test`/`lint` 
 ## Architecture
 
 - **No `svelte.config.js`.** This project uses the newer pattern where SvelteKit config is passed directly to the `sveltekit()` plugin in `vite.config.ts`, including a custom `compilerOptions.runes` function that forces runes mode for all files except those under `node_modules` (needed until Svelte 6 makes runes mode the default everywhere).
-- **Adapter**: `@sveltejs/adapter-auto`, configured in `vite.config.ts`. This picks a deployment adapter automatically based on the detected environment; swap it for a specific adapter (see svelte.dev/docs/kit/adapters) once a deployment target is chosen.
+- **Adapter**: `@sveltejs/adapter-vercel`, configured in `vite.config.ts` with `runtime: 'nodejs22.x'`. The deployment target is Vercel; `pnpm build` emits `.vercel/output` (Build Output API v3). The `runtime` value must match the Node.js version set in the Vercel project settings. Nothing is prerendered — `/` has a form action and `/api/employees` queries Supabase — so all routes are serverless functions. See the Deployment section of `README.md`.
 - **Routing**: standard SvelteKit file-based routing under `src/routes` (`+page.svelte`, `+layout.svelte`, etc.).
 - **`$lib` alias**: maps to `src/lib`; put shared/importable code there (see `src/lib/index.ts`). Static assets meant for import (not served as-is) go in `src/lib/assets`.
 - **`static/`**: files served as-is from the site root (e.g. `robots.txt`).
